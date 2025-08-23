@@ -110,38 +110,32 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Function to process and classify the PDB file using the real API
+    // Function to process and classify the PDB file using the new API
     function processPDBFile(file) {
         // Create a FormData object to send the file
         const formData = new FormData();
-        formData.append('pdbFile', file);
+        formData.append('file', file); // API expects 'file' parameter
         
         // Show loading state
         resultTitle.textContent = "Processing...";
         resultDetails.innerHTML = "Analyzing PDB file structure...";
         resultContainer.style.display = 'block';
         
-        // Send the file to the server for classification
-        fetch('/classify_pdb', {
+        // Send the file to the new API endpoint
+        fetch('http://103.10.27.12:8000/upload', {
             method: 'POST',
             body: formData
         })
         .then(response => {
             if (!response.ok) {
-                throw new Error('Error processing PDB file');
+                throw new Error(`HTTP error! status: ${response.status}`);
             }
             return response.json();
         })
         .then(data => {
-            // Display the classification result
-            if (data.error) {
-                showError(data.error);
-                resultContainer.style.display = 'none';
-                return;
-            }
-            
-            const classification = data.classification;
-            const details = data.details;
+            // Display the classification result based on new API response format
+            const classification = data.type;
+            const pdbId = data['PDB-Id'];
             
             // Update the result container
             resultTitle.textContent = classification === "Murzyme" ? 
@@ -151,29 +145,17 @@ document.addEventListener("DOMContentLoaded", () => {
             // Format the details
             let detailsHTML = "";
             
-            // Don't show confidence score, but still show notes if available
-            if (data.note) {
-                detailsHTML += `<em>${data.note}</em><br><br>`;
-            } else {
-                detailsHTML += `<br>`;
+            if (pdbId) {
+                detailsHTML += `<strong>PDB ID:</strong> ${pdbId}<br><br>`;
             }
             
-            if (details.pdb_id && details.pdb_id !== "Unknown") {
-                detailsHTML += `PDB ID: ${details.pdb_id}<br>`;
-            }
-            if (details.title) {
-                detailsHTML += `TITLE: ${details.title}<br>`;
-            }
-            if (details.title_continuation) {
-                detailsHTML += `TITLE 2: ${details.title_continuation}<br>`;
-            }
-            if (details.keywords) {
-                detailsHTML += `KEYWORDS: ${details.keywords}`;
-            }
+            detailsHTML += `<strong>Classification:</strong> ${classification}<br>`;
+            detailsHTML += `<em>Analysis completed successfully!</em>`;
             
             resultDetails.innerHTML = detailsHTML;
         })
         .catch(error => {
+            console.error('Error:', error);
             showError("Error processing file: " + error.message);
             resultContainer.style.display = 'none';
         });
