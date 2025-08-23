@@ -122,7 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
         resultContainer.style.display = 'block';
         
         // Send the file to the new API endpoint
-        fetch('http://103.10.27.12:8000/upload', {
+        fetch('http://localhost:8001/upload', {
             method: 'POST',
             body: formData
         })
